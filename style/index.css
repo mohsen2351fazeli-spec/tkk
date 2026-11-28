@@ -2,8 +2,9 @@
    HOME
    The one memorable thing: two hanging scrolls on a lacquer wall.
    The open scroll carries the portrait and the headline; the other hangs
-   rolled up, its title written down the paper. Switching slides unrolls one
-   and rolls up the other, and the red seal is stamped as it settles.
+   rolled up, its title written down the paper. Switching slides rolls one
+   scroll up and unrolls the other, slowly, and the red seal is stamped when
+   the paper has settled.
    ========================================================================== */
 
 /* -------------------------------------------------------------------- hero */
@@ -11,6 +12,7 @@
   --rod: 14px;
   --strip: clamp(108px, 11vw, 156px);
   --gap: 26px;
+  --roll: cubic-bezier(0.7, 0, 0.2, 1); /* slow start, long soft landing */
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -93,7 +95,6 @@
 .slide-paper {
   position: relative;
   overflow: hidden;
-  padding: 34px 22px 38px;
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 26px 50px -22px rgba(0, 0, 0, 0.65);
@@ -103,7 +104,17 @@
   display: grid;
   justify-items: center;
   gap: 30px;
+  padding: 34px 22px 38px;
   text-align: center;
+}
+/* shading where the paper winds onto its roller; only visible while moving */
+.slide-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
 }
 .slide-art {
   position: relative;
@@ -156,6 +167,9 @@
   text-wrap: balance;
   margin-bottom: 0.55em;
 }
+.slide-title .w {
+  display: inline-block;
+}
 .slide-tab {
   display: none;
 }
@@ -194,7 +208,7 @@
   width: 0;
   background: var(--gold);
 }
-.dot.is-active::before {
+.hero.is-running .dot.is-active::before {
   animation: dot-fill var(--dur, 5s) linear forwards;
 }
 .hero.is-paused .dot.is-active::before {
@@ -224,22 +238,23 @@
     visibility: visible;
     opacity: 1;
     cursor: pointer;
-    transition: flex 0.95s var(--ease);
+    transition: flex 1.3s var(--roll);
   }
   .slide.is-active {
     flex: 1 1 0;
     cursor: default;
-    transition: flex 0.95s var(--ease);
+    transition: flex 1.3s var(--roll);
   }
   .slide-paper {
     height: 100%;
-    padding: 0;
     transition: background 0.3s;
   }
   .slide:not(.is-active):hover .slide-paper {
     background: var(--paper-3);
   }
-  /* the body keeps its full width and is revealed as the paper unrolls */
+  /* the body keeps its full width and is revealed as the paper unrolls.
+     it is pinned to the scroll's outer edge, so only the paper's inner edge
+     moves and the writing never slides with it */
   .slide-body {
     position: absolute;
     inset-block: 0;
@@ -253,11 +268,15 @@
     padding: clamp(24px, 3.2vw, 46px);
     text-align: start;
     opacity: 0;
-    transition: opacity 0.3s;
+    transition: opacity 0.25s;
+  }
+  .slide:last-child .slide-body {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
   }
   .slide.is-active .slide-body {
     opacity: 1;
-    transition: opacity 0.55s 0.5s;
+    transition: opacity 0.5s 0.6s;
   }
   .slide-art {
     width: auto;
@@ -284,16 +303,54 @@
     text-wrap: balance;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.25s;
+    transition: opacity 0.2s;
   }
   .slide:not(.is-active) .slide-tab {
     opacity: 1;
-    transition: opacity 0.5s 0.45s;
+    transition: opacity 0.6s 0.85s;
+  }
+  .slide.is-active .slide-art::after {
+    animation-delay: 1.2s;
+  }
+
+  /* the paper winding onto its roller: a soft cylinder and a cast shadow on
+     the edge that moves. slide one hangs on the right, slide two on the left */
+  .slide:first-child .slide-paper::before {
+    background:
+      linear-gradient(
+          to right,
+          rgba(70, 52, 22, 0.42),
+          rgba(255, 255, 255, 0.3) 46%,
+          rgba(70, 52, 22, 0.12) 82%,
+          transparent
+        )
+        left / 34px 100% no-repeat,
+      linear-gradient(to right, rgba(70, 52, 22, 0.24), transparent) left / 150px
+        100% no-repeat;
+  }
+  .slide:last-child .slide-paper::before {
+    background:
+      linear-gradient(
+          to left,
+          rgba(70, 52, 22, 0.42),
+          rgba(255, 255, 255, 0.3) 46%,
+          rgba(70, 52, 22, 0.12) 82%,
+          transparent
+        )
+        right / 34px 100% no-repeat,
+      linear-gradient(to left, rgba(70, 52, 22, 0.24), transparent) right / 150px
+        100% no-repeat;
+  }
+  .hero.is-rolling .slide-paper::before {
+    animation: roll-shade 1.3s ease-in-out both;
   }
 
   /* the one orchestrated moment on load: both hang rolled, the first unrolls */
   .hero.is-intro .slide.is-active {
-    animation: unroll 1.3s 0.45s var(--ease) both;
+    animation: unroll 1.3s 0.45s var(--roll) both;
+  }
+  .hero.is-intro .slide.is-active .slide-paper::before {
+    animation: roll-shade 1.3s 0.45s ease-in-out both;
   }
   .hero.is-intro .slide.is-active .slide-body {
     animation: fade-in 0.7s 1.25s ease both;
@@ -302,7 +359,7 @@
     animation: fade-out 0.5s 0.95s ease both;
   }
   .hero.is-intro .slide.is-active .slide-art::after {
-    animation: stamp 0.6s 1.75s var(--ease) both;
+    animation: stamp 0.6s 1.8s var(--ease) both;
   }
   @keyframes unroll {
     from {
@@ -310,6 +367,16 @@
     }
     to {
       flex: 1 1 0;
+    }
+  }
+  @keyframes roll-shade {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    30%,
+    65% {
+      opacity: 1;
     }
   }
   @keyframes fade-in {
@@ -327,6 +394,49 @@
     to {
       opacity: 0;
     }
+  }
+}
+
+/* ---- stacked screens: one scroll at a time, hanging from its top rod.
+   closing, the bottom rod climbs and winds the paper up; opening, it falls
+   and the paper unrolls. one number (--r, 0 open, 1 rolled up) drives the paper
+   and the rod together so they never drift apart */
+@property --r {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@media (max-width: 1000px) {
+  .slide-paper {
+    height: calc(100% - var(--r) * (100% - 6px));
+  }
+  .slide::after {
+    bottom: calc(var(--r) * (100% - 2 * var(--rod) - 6px));
+  }
+  .slide-paper::before {
+    opacity: min(1, calc(var(--r) * 8));
+    background:
+      linear-gradient(
+          to top,
+          rgba(70, 52, 22, 0.42),
+          rgba(255, 255, 255, 0.3) 46%,
+          rgba(70, 52, 22, 0.12) 82%,
+          transparent
+        )
+        bottom / 100% 26px no-repeat,
+      linear-gradient(to top, rgba(70, 52, 22, 0.22), transparent) bottom / 100%
+        90px no-repeat;
+  }
+  /* the script runs the roll; no cross-fade underneath it */
+  .hero.can-roll .slide,
+  .hero.can-roll .slide.is-active {
+    transition: none;
+  }
+  .slide.is-active .slide-art::after {
+    animation-delay: 0.95s;
+  }
+  .hero.is-intro .slide.is-active .slide-art::after {
+    animation-delay: 0.45s;
   }
 }
 
@@ -1340,6 +1450,10 @@
   .slide-body,
   .slide-tab {
     transition: none !important;
+  }
+  .slide-paper::before {
+    animation: none !important;
+    opacity: 0 !important;
   }
   .dot.is-active::before {
     animation: none;
