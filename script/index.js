@@ -7,20 +7,54 @@
   if (hero) {
     const slides = [...hero.querySelectorAll(".slide")];
     const dots = [...hero.querySelectorAll(".dot")];
-    const DURATION = 5000;
+    const DURATION = 5000; // reading time, counted from the moment a scroll has settled
+    const stacked = window.matchMedia("(max-width: 1000px)");
+    // the stacked layout rolls with a registered custom property; without it the old cross-fade stays
+    const canRoll = !!(window.CSS && CSS.registerProperty && hero.animate);
+    const SOFT = "cubic-bezier(0.2, 0.7, 0.2, 1)";
     let current = 0;
+    let busy = false;
+    let queued = -1;
     let timer = 0;
 
     hero.style.setProperty("--dur", `${DURATION / 1000}s`);
+    if (canRoll) hero.classList.add("can-roll");
 
-    const schedule = () => {
+    // headlines are split into words (never letters: Persian letters join) so they can rise in one by one
+    slides.forEach((slide) => {
+      const title = slide.querySelector(".slide-title");
+      if (!title) return;
+      const words = title.textContent.trim().split(/\s+/);
+      title.textContent = "";
+      words.forEach((word, i) => {
+        if (i) title.append(" ");
+        const span = document.createElement("span");
+        span.className = "w";
+        span.textContent = word;
+        title.append(span);
+      });
+    });
+
+    // once a scroll has settled: the pager line starts to fill and the clock for the next one starts
+    const start = () => {
       clearTimeout(timer);
-      if (reduce || hero.classList.contains("is-paused")) return;
+      hero.classList.remove("is-running");
+      if (reduce) return;
+      void hero.offsetWidth; // restart the progress line
+      hero.classList.add("is-running");
+      if (hero.classList.contains("is-paused")) return;
       timer = setTimeout(() => show((current + 1) % slides.length), DURATION);
     };
 
-    const show = (index) => {
-      if (index !== current) hero.classList.remove("is-intro");
+    const mark = (index) => {
+      hero.classList.remove("is-running");
+      dots.forEach((dot, i) => {
+        dot.classList.toggle("is-active", i === index);
+        dot.setAttribute("aria-current", String(i === index));
+      });
+    };
+
+    const settle = (index) => {
       current = index;
       slides.forEach((slide, i) => {
         slide.classList.toggle("is-active", i === index);
@@ -28,21 +62,94 @@
         const copy = slide.querySelector(".slide-copy");
         if (copy) copy.inert = i !== index;
       });
-      dots.forEach((dot, i) => {
-        dot.classList.remove("is-active");
-        dot.setAttribute("aria-current", String(i === index));
-        if (i === index) {
-          void dot.offsetWidth; // restart the progress line
-          dot.classList.add("is-active");
-        }
-      });
-      schedule();
+    };
+
+    // headline, portrait and button settle in after the paper has opened
+    const reveal = (slide, delay) => {
+      if (reduce || !slide.animate) return;
+      const rise = (el, extra, distance, ms = 900) =>
+        el.animate(
+          [
+            { opacity: 0, transform: `translateY(${distance})` },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: ms, delay: delay + extra, easing: SOFT, fill: "backwards" },
+        );
+      const art = slide.querySelector(".slide-art");
+      if (art) rise(art, 0, "26px", 1000);
+      slide
+        .querySelectorAll(".slide-title .w")
+        .forEach((word, i) => rise(word, 120 + i * 90, "0.45em", 800));
+      const btn = slide.querySelector(".btn");
+      if (btn) rise(btn, 420, "14px", 800);
+    };
+
+    const endIntro = () => {
+      if (!hero.classList.contains("is-intro")) return;
+      hero.classList.remove("is-intro");
+      void hero.offsetWidth; // commit the plain styles before anything starts moving
+    };
+
+    const finish = () => {
+      busy = false;
+      hero.classList.remove("is-rolling");
+      if (queued > -1 && queued !== current) {
+        const next = queued;
+        queued = -1;
+        show(next);
+        return;
+      }
+      queued = -1;
+      start();
+    };
+
+    const roll = (slide, from, to, ms, easing) =>
+      slide.animate({ "--r": [from, to] }, { duration: ms, easing, fill: "both" });
+
+    const show = (index) => {
+      if (busy) {
+        queued = index;
+        return;
+      }
+      clearTimeout(timer);
+      mark(index);
+      if (index === current) {
+        start();
+        return;
+      }
+      endIntro(); // its fill-forwards animations would swallow the transition
+      const from = slides[current];
+      const to = slides[index];
+      if (reduce) {
+        settle(index);
+        start();
+        return;
+      }
+      busy = true;
+      hero.classList.add("is-rolling");
+      if (stacked.matches && canRoll) {
+        // the open scroll winds up, then the next one unrolls from the same spot
+        roll(from, 0, 1, 800, "cubic-bezier(0.55, 0, 0.3, 1)")
+          .finished.then(() => {
+            const open = roll(to, 1, 0, 1150, "cubic-bezier(0.35, 0, 0.15, 1)");
+            settle(index);
+            from.getAnimations().forEach((a) => a.cancel());
+            reveal(to, 600);
+            return open.finished.then(() => open.cancel());
+          })
+          .catch(() => settle(index))
+          .then(finish);
+      } else {
+        // wide layout: the widths move by css, the writing follows once the paper is open
+        settle(index);
+        reveal(to, 700);
+        setTimeout(finish, stacked.matches ? 900 : 1450);
+      }
     };
 
     dots.forEach((dot, i) => dot.addEventListener("click", () => show(i)));
 
     // wide layout: click the rolled-up scroll to open it. stacked layout: a tap flips to the other slide
-    const stacked = window.matchMedia("(max-width: 1000px)");
     hero.addEventListener("click", (e) => {
       if (e.target.closest("a, button")) return;
       const slide = e.target.closest(".slide");
@@ -54,25 +161,50 @@
       show((current + 1) % slides.length);
     });
 
-    // reading time: pause while the pointer or focus is inside
-    const pause = (on) => {
+    // reading time: pause while the pointer is inside, or keyboard focus is
+    let hovered = false;
+    let focused = false;
+    const syncPause = () => {
+      const on = hovered || focused;
+      if (on === hero.classList.contains("is-paused")) return;
       hero.classList.toggle("is-paused", on);
       if (on) clearTimeout(timer);
-      else show(current);
+      else if (!busy) show(current); // a running roll starts the clock itself when it ends
     };
-    hero.addEventListener(
-      "pointerenter",
-      (e) => e.pointerType === "mouse" && pause(true),
-    );
-    hero.addEventListener(
-      "pointerleave",
-      (e) => e.pointerType === "mouse" && pause(false),
-    );
-    hero.addEventListener("focusin", () => pause(true));
-    hero.addEventListener("focusout", () => pause(false));
+    hero.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
+      hovered = true;
+      syncPause();
+    });
+    hero.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "mouse") return;
+      hovered = false;
+      syncPause();
+    });
+    hero.addEventListener("focusin", (e) => {
+      focused = e.target.matches(":focus-visible");
+      syncPause();
+    });
+    hero.addEventListener("focusout", (e) => {
+      if (hero.contains(e.relatedTarget)) return;
+      focused = false;
+      syncPause();
+    });
 
-    show(0);
-    setTimeout(() => hero.classList.remove("is-intro"), 3200);
+    // first view: on wide screens the first scroll unrolls (css), then the clock starts
+    mark(0);
+    settle(0);
+    if (reduce || stacked.matches) {
+      start();
+    } else {
+      busy = true;
+      reveal(slides[0], 1300);
+      setTimeout(() => {
+        endIntro();
+        finish();
+      }, 2500);
+    }
+    setTimeout(endIntro, 3200);
 
     /* drifting dust, kept faint */
     const canvas = hero.querySelector(".hero-dust canvas");
