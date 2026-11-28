@@ -1,0 +1,39 @@
+name: Atlas preview
+
+on:
+  push:
+    branches:
+      - feature/historical-atlas-184-280
+    paths:
+      - 'temp/**'
+      - 'style/**'
+      - '.github/workflows/atlas-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: atlas-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload preview site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy preview
+        id: deployment
+        uses: actions/deploy-pages@v4
