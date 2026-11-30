@@ -1025,6 +1025,9 @@
   .p-view[hidden] {
     display: none;
   }
+   h1.dust{
+      text-align:center;
+   }
 }
 @media (max-width: 520px) {
   .zoombar button {
