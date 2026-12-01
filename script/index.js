@@ -564,3 +564,13 @@
     document.body.classList.remove("has-player");
   });
 })();
+
+/* the map picture only plays while it is on screen */
+(() => {
+  const shot = document.querySelector(".is-map");
+  if (!shot || !("IntersectionObserver" in window)) return;
+  new IntersectionObserver(
+    ([entry]) => shot.classList.toggle("is-live", entry.isIntersecting),
+    { threshold: 0.35 },
+  ).observe(shot);
+})();
