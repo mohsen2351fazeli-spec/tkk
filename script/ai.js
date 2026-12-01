@@ -3,9 +3,7 @@
 (() => {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const API_URL = "https://openrouter.ai/api/v1/chat/completions";
-  const API_KEY =
-    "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";
+  const API_URL = "https://rough-fog-3e45.mohsen2351fazeli.workers.dev";
   const SYSTEM_PROMPT = `نام این هوش مصنوعی zhugegbt است.
 
 این سایت درباره دوران سه پادشاهی چین (Three Kingdoms) است.
@@ -80,7 +78,6 @@
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + API_KEY,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
