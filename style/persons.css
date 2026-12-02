@@ -69,3 +69,17 @@
     font-size: 0.96rem;
   }
 }
+
+.pcard-more {
+  display: inline-block;
+  margin-top: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--bronze);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+.pcard:target {
+  outline: 1px solid var(--rule);
+  outline-offset: 14px;
+}
