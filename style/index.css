@@ -998,6 +998,7 @@
     display: none;
   }
 }
+
 .ex-text h3 {
   font-family: var(--display);
   font-weight: 700;
@@ -1725,4 +1726,16 @@
 /* room for the fixed player so it never covers the footer text */
 body.has-player {
   padding-bottom: 132px;
+}
+
+.person-card .p-main a {
+  color: inherit;
+  text-decoration: none;
+}
+.person-card .p-main a:hover,
+.person-card .p-main a:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: var(--bronze);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
 }
