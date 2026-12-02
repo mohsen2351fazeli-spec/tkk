@@ -190,3 +190,35 @@ body.ai {
 .msg {
   scroll-margin-block-end: 140px;
 }
+
+.ai-ex {
+  margin-top: 30px;
+}
+.ai-ex p {
+  color: var(--lacquer-muted);
+  font-size: 1rem;
+}
+.ai-ex ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 12px;
+  margin-top: 14px;
+}
+.ai-ex button {
+  padding: 6px 16px;
+  border: 1px solid rgba(210, 176, 106, 0.45);
+  background: transparent;
+  color: var(--lacquer-text);
+  font: inherit;
+  font-size: 0.98rem;
+  cursor: pointer;
+  transition: border-color 0.25s;
+}
+.ai-ex button:hover {
+  border-color: var(--gold);
+}
+.ai-ex button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
