@@ -571,3 +571,31 @@ button {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ------------------------------------------------------------------ page lede (intro under a page title) */
+.page-lede {
+  max-width: 40rem;
+  margin: 18px auto 0;
+  text-align: center;
+  color: var(--ink-2);
+  font-size: 1.08rem;
+  line-height: 2.1;
+  text-wrap: pretty;
+}
+.page-lede .inline-link {
+  font-weight: 600;
+  text-decoration-color: var(--bronze);
+  text-decoration-thickness: 2px;
+}
+.nf-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 30px;
+}
+.footer-legal a {
+  text-decoration: underline;
+  text-decoration-color: var(--bronze);
+  text-underline-offset: 0.25em;
+}
